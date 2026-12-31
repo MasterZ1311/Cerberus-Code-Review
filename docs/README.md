@@ -12,7 +12,7 @@ Welcome to the **cerberus</>** documentation! cerberus</> (project codename: Cer
    - Executive summary and multi-agent coordination model
    - 5 specialized review agents (Security, Performance, Quality, Architecture, Compliance)
    - Real-time WebSocket streaming and two-tier LRU caching
-   - Technology stack overview (FastAPI, SQLAlchemy 2.0, LangGraph, Redis)
+   - Technology stack overview (FastAPI, SQLAlchemy 2.0, asyncio orchestration, Redis)
 
 2. **[API Reference](02-api-reference.md)**
    - Complete REST API documentation (`/api/v1/review`, `/api/v1/agents`, `/api/v1/analytics`, `/api/v1/health`, etc.)

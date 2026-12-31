@@ -45,6 +45,9 @@ class AgentResult(BaseModel):
     execution_time_ms: int = Field(default=0, description="Time taken to execute in milliseconds")
     findings: List[Finding] = Field(default_factory=list, description="Findings reported by this agent")
     error: Optional[str] = Field(default=None, description="Error message if agent execution failed")
+    metadata: Optional[Dict[str, Any]] = Field(
+        default=None, description="Optional diagnostic metadata such as LLM chunk coverage or truncation stats"
+    )
 
 
 class SeveritySummary(BaseModel):

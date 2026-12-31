@@ -18,6 +18,13 @@ from cerberus.providers.base import BaseLLMProvider
 logger = logging.getLogger("cerberus.agents.consensus")
 
 
+_ACTION_RANK: Dict[str, int] = {
+    "MERGE_READY": 0,
+    "NEEDS_REVISION": 1,
+    "BLOCKED_ON_ISSUES": 2,
+}
+
+
 class ConsensusAgent(BaseAgent):
     name: str = "consensus"
     version: str = "1.0.0"
@@ -34,6 +41,52 @@ class ConsensusAgent(BaseAgent):
             "Cross-Domain Vulnerability & Bottleneck Intersection Mapping",
             "Autonomous Code Review Alignment",
         ]
+
+    @staticmethod
+    def _determine_deterministic_action(
+        findings: List[Finding], agent_scores: Dict[str, float]
+    ) -> tuple[str, str, List[str]]:
+        """Compute deterministic PR action, verdict, and every triggered condition."""
+        critical_count = sum(1 for f in findings if f.severity == SeverityEnum.CRITICAL)
+        high_count = sum(1 for f in findings if f.severity == SeverityEnum.HIGH)
+        medium_count = sum(1 for f in findings if f.severity == SeverityEnum.MEDIUM)
+        min_score = min(agent_scores.values()) if agent_scores else 100.0
+
+        block_reasons: List[str] = []
+        if critical_count > 0:
+            block_reasons.append(f"{critical_count} critical finding(s)")
+        if high_count >= 2:
+            block_reasons.append(f"{high_count} high findings (>=2 threshold)")
+        if min_score < 50.0:
+            block_reasons.append(f"specialist score {min_score:.1f} below 50.0")
+
+        if block_reasons:
+            return (
+                "BLOCKED_ON_ISSUES",
+                f"Merge blocked due to deterministic gating conditions: {', '.join(block_reasons)}.",
+                block_reasons,
+            )
+
+        revision_reasons: List[str] = []
+        if high_count > 0:
+            revision_reasons.append(f"{high_count} high finding(s)")
+        if medium_count >= 1:
+            revision_reasons.append(f"{medium_count} medium finding(s)")
+        if min_score < 80.0:
+            revision_reasons.append(f"specialist score {min_score:.1f} below 80.0")
+
+        if revision_reasons:
+            return (
+                "NEEDS_REVISION",
+                f"Requires revision before merge due to: {', '.join(revision_reasons)}.",
+                revision_reasons,
+            )
+
+        return (
+            "MERGE_READY",
+            "Code meets multi-agent quality standards and is ready to merge.",
+            [],
+        )
 
     def _evaluate_heuristic_consensus(self, findings: List[Finding], agent_scores: Dict[str, float]) -> Dict[str, Any]:
         """Calculates deterministic consensus metrics across all specialized agent reports."""
@@ -55,17 +108,8 @@ class ConsensusAgent(BaseAgent):
                     {"line": line, "categories": list(categories), "finding_count": len(line_findings)}
                 )
 
-        # PR action determination
-        min_score = min(agent_scores.values()) if agent_scores else 100.0
-        if critical_count > 0 or high_count >= 2 or min_score < 50.0:
-            pr_action = "BLOCKED_ON_ISSUES"
-            verdict = "Merge blocked due to critical / high severity issues."
-        elif high_count > 0 or medium_count >= 1 or min_score < 80.0:
-            pr_action = "NEEDS_REVISION"
-            verdict = "Requires revision before merge."
-        else:
-            pr_action = "MERGE_READY"
-            verdict = "Code meets multi-agent quality standards and is ready to merge."
+        # Deterministic PR action determination
+        pr_action, verdict, gate_reasons = self._determine_deterministic_action(findings, agent_scores)
 
         summary = (
             f"Multi-Agent Review Panel consensus: {pr_action}. "
@@ -84,6 +128,8 @@ class ConsensusAgent(BaseAgent):
             priority_plan.append(f"Remediate {high_count} high severity issue(s)")
         if medium_count:
             priority_plan.append(f"Address {medium_count} medium severity issue(s)")
+        if not priority_plan and gate_reasons:
+            priority_plan.append(f"Resolve deterministic gate condition(s): {', '.join(gate_reasons)}")
         if not priority_plan:
             priority_plan.append("LGTM: No blocking issues flagged across agents")
 
@@ -117,6 +163,9 @@ class ConsensusAgent(BaseAgent):
 
         return {
             "pr_action": pr_action,
+            "deterministic_floor": pr_action,
+            "deterministic_reasons": gate_reasons,
+            "llm_override_enforced": False,
             "consensus_reached": True,
             "cross_domain_intersections": intersections,
             "cross_domain_correlations": intersections,
@@ -189,21 +238,23 @@ class ConsensusAgent(BaseAgent):
             "reflection": reflection,
         }
 
-    async def analyze(
+    async def _run_consensus_analysis(
         self,
         code: str,
         language: str = "python",
         context: Optional[Dict[str, Any]] = None,
-    ) -> AgentResult:
+    ) -> tuple[Dict[str, Any], AgentResult]:
         start_time = time.perf_counter()
         findings: List[Finding] = (context or {}).get("findings", [])
         agent_scores: Dict[str, float] = (context or {}).get("agent_scores", {})
 
         consensus_data = self._evaluate_heuristic_consensus(findings, agent_scores)
+        deterministic_action = consensus_data["pr_action"]
+        deterministic_reasons: List[str] = consensus_data["deterministic_reasons"]
 
         # Check if LLM is available for deep collaborative synthesis
         provider = self.provider or get_llm_provider(agent_name=self.name)
-        if provider and await provider.is_available() and findings:
+        if provider and await provider.is_available() and (findings or agent_scores):
             try:
                 findings_summary = [
                     {
@@ -240,25 +291,42 @@ class ConsensusAgent(BaseAgent):
                 raw_res = await provider.generate_response(system_prompt, user_prompt)
                 llm_parsed = parse_llm_json(raw_res)
                 if llm_parsed and isinstance(llm_parsed, dict):
+                    downgraded = False
                     proposed_action = llm_parsed.get("pr_action")
-                    if proposed_action in ("MERGE_READY", "BLOCKED_ON_ISSUES", "NEEDS_REVISION"):
-                        # Safety Invariant: Never allow LLM to downgrade BLOCKED_ON_ISSUES to MERGE_READY if critical or multiple high issues are active
-                        critical_count = sum(1 for f in findings if f.severity == SeverityEnum.CRITICAL)
-                        high_count = sum(1 for f in findings if f.severity == SeverityEnum.HIGH)
-                        if (critical_count > 0 or high_count >= 2) and proposed_action == "MERGE_READY":
+                    if proposed_action in _ACTION_RANK:
+                        if _ACTION_RANK[proposed_action] < _ACTION_RANK[deterministic_action]:
+                            downgraded = True
+                            consensus_data["llm_override_enforced"] = True
                             logger.warning(
-                                "Safety Invariant Enforced: Refusing LLM attempt to downgrade critical/multiple-high blocking verdict to MERGE_READY."
+                                "Safety Invariant Enforced: Refusing LLM attempt to downgrade '%s' to '%s' (reasons: %s).",
+                                deterministic_action,
+                                proposed_action,
+                                "; ".join(deterministic_reasons),
                             )
-                            consensus_data["pr_action"] = "BLOCKED_ON_ISSUES"
+                            consensus_data["pr_action"] = deterministic_action
                         else:
                             consensus_data["pr_action"] = proposed_action
-                    if "consensus_summary" in llm_parsed:
-                        consensus_data["consensus_summary"] = llm_parsed["consensus_summary"]
-                        consensus_data["summary"] = llm_parsed["consensus_summary"]
+
+                    # Reapply every deterministic blocking/revision condition after LLM arbitration
+                    enforced_action, enforced_verdict, enforced_reasons = self._determine_deterministic_action(
+                        findings, agent_scores
+                    )
+                    if _ACTION_RANK[consensus_data["pr_action"]] < _ACTION_RANK[enforced_action]:
+                        downgraded = True
+                        consensus_data["llm_override_enforced"] = True
+                        consensus_data["pr_action"] = enforced_action
+                        consensus_data["verdict"] = enforced_verdict
+                        consensus_data["deterministic_reasons"] = enforced_reasons
+
+                    if not downgraded:
+                        if "consensus_summary" in llm_parsed:
+                            consensus_data["consensus_summary"] = llm_parsed["consensus_summary"]
+                            consensus_data["summary"] = llm_parsed["consensus_summary"]
+                        if "verdict" in llm_parsed:
+                            consensus_data["verdict"] = llm_parsed["verdict"]
                     if "priority_action_plan" in llm_parsed and isinstance(llm_parsed["priority_action_plan"], list):
-                        consensus_data["priority_action_plan"] = llm_parsed["priority_action_plan"]
-                    if "verdict" in llm_parsed:
-                        consensus_data["verdict"] = llm_parsed["verdict"]
+                        if not downgraded:
+                            consensus_data["priority_action_plan"] = llm_parsed["priority_action_plan"]
             except Exception as e:
                 logger.warning("ConsensusAgent LLM synthesis failed; keeping heuristic consensus: %s", e)
 
@@ -290,13 +358,23 @@ class ConsensusAgent(BaseAgent):
             else (50.0 if consensus_data["pr_action"] == "NEEDS_REVISION" else 20.0)
         )
 
-        return AgentResult(
+        agent_result = AgentResult(
             name=self.name,
             status="completed",
             score=score,
             execution_time_ms=elapsed_ms,
             findings=[consensus_finding],
         )
+        return consensus_data, agent_result
+
+    async def analyze(
+        self,
+        code: str,
+        language: str = "python",
+        context: Optional[Dict[str, Any]] = None,
+    ) -> AgentResult:
+        _, agent_result = await self._run_consensus_analysis(code, language=language, context=context)
+        return agent_result
 
     async def reach_consensus(
         self, findings: List[Finding], scores: Dict[str, float], code: str = ""
@@ -307,6 +385,8 @@ class ConsensusAgent(BaseAgent):
     async def generate_consensus(
         self, code: str, findings: List[Finding], agent_scores: Dict[str, float], language: str = "python"
     ) -> Dict[str, Any]:
-        """Convenience method for direct consensus generation."""
-        _ = await self.analyze(code, language=language, context={"findings": findings, "agent_scores": agent_scores})
-        return self._evaluate_heuristic_consensus(findings, agent_scores)
+        """Convenience method for direct consensus generation with deterministic floor enforcement."""
+        consensus_data, _ = await self._run_consensus_analysis(
+            code, language=language, context={"findings": findings, "agent_scores": agent_scores}
+        )
+        return consensus_data

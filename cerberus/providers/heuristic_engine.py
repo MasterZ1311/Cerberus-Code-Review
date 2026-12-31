@@ -308,7 +308,6 @@ class HeuristicEngine:
                             exploitability=0.95,
                         )
                     )
-                    break
 
         # 7. Insecure SSL/TLS Verification Disabled
         if "verify=False" in code or "verify = False" in code:

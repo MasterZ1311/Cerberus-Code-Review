@@ -13,8 +13,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg" alt="Python: 3.11+"></a>
   <a href="https://github.com/MasterZ1311/Cerberus-Code-Review/actions/workflows/ci.yml"><img src="https://github.com/MasterZ1311/Cerberus-Code-Review/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="reports/TEST_RESULTS.md"><img src="https://img.shields.io/badge/tests-685%20passing-brightgreen.svg" alt="Tests Passing"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/coverage-%E2%89%A585%25%20branch-brightgreen.svg" alt="Coverage: >=85% Branch Enforced"></a>
+  <a href="reports/TEST_RESULTS.md"><img src="https://img.shields.io/badge/tests-692%20passed%20%2F%20695%20collected-brightgreen.svg" alt="Tests Passing"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/coverage-87%25%20branch-brightgreen.svg" alt="Coverage: 87.18% Branch"></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-hardened-success.svg" alt="Security Hardened"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome"></a>
 </p>
@@ -307,11 +307,11 @@ curl http://localhost:8000/metrics
 
 ## Testing, Quality & Verification
 
-Cerberus enforces **685 automated tests across 52 test suites with >=85% branch coverage** running in CI across Python 3.11, 3.12, and 3.13:
+Cerberus collects **695 automated tests across 54 test modules** (plus 1 module-level skip when Playwright is absent) with **87.18% branch coverage** (`--cov-fail-under=80` enforced in `pyproject.toml` and CI across Python 3.11, 3.12, and 3.13):
 
 ```bash
 # Run full automated test suite with enforced branch coverage
-python -m pytest --cov=cerberus --cov-branch --cov-report=term-missing --cov-fail-under=85
+python -m pytest tests/ --cov=cerberus --cov-branch --cov-report=term-missing --cov-fail-under=80
 ```
 
 - **Privilege Escalation & Scope Hierarchy (`tests/test_privilege_escalation.py`):** Proves tenant admins cannot mint `platform:admin`, cannot grant arbitrary scopes, cannot access or rotate keys belonging to other tenants, and that global runtime configuration (`/api/v1/config`) is restricted strictly to platform administrators.
@@ -471,8 +471,9 @@ Cerberus provides verified infrastructure-as-code and security manifests for pro
 
 - **[Master Engineering Audit](reports/MASTER_ENGINEERING_AUDIT.md)** — Comprehensive scorecard, architecture evaluation, and audit across 10 pillars
 - **[Security Audit & Threat Model](reports/SECURITY_AUDIT.md)** — OWASP ASVS v4.0.3 analysis, STRIDE threat model, negative testing, and Red-Team results
-- **[Test Results & Quality Assurance Report](reports/TEST_RESULTS.md)** — 685 automated tests execution summary, zero-flakiness analysis, and module breakdown
-- **[AI/LLM Systems & Evaluation Report](reports/AI_EVALUATION.md)** — Foundation model routing, invariant safety guards, and consensus arbitration
+- **[Test Results & Quality Assurance Report](reports/TEST_RESULTS.md)** — Reconciled 695 collected tests (692 passed, 4 skipped), branch coverage, and `pip-audit` remediation log
+- **[AI/LLM Systems & Evaluation Report](reports/AI_EVALUATION.md)** — Foundation model routing, deterministic invariant guards, and reproducible pinned-corpus metrics
+- **[AI-DLC Evidence & Acceptance Bundle](reports/AI_DLC_EVIDENCE.md)** — Jury acceptance checks 01–06, rejected design alternatives, failure/fix/test records, and pending actions
 - **[Performance Benchmarks Report](reports/PERFORMANCE_BENCHMARKS.md)** — Profiling, sub-millisecond cache latency, and SingleFlight thundering-herd defense
 - **[Production Readiness & SRE Review](reports/PRODUCTION_READINESS.md)** — Launch checklist, deployment topologies, SLOs, and zero-downtime procedures
 - **[Changelog](CHANGELOG.md)** — Historical record of all improvements and features

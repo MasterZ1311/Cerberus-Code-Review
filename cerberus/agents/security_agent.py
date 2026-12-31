@@ -12,9 +12,10 @@ from cerberus.agents.ai_helper import (
     compute_composite_score,
     merge_findings,
     parse_llm_json,
+    split_code_into_chunks,
 )
 from cerberus.agents.base import BaseAgent
-from cerberus.models.schemas import AgentResult
+from cerberus.models.schemas import AgentResult, Finding
 from cerberus.providers import get_llm_provider
 from cerberus.providers.base import BaseLLMProvider
 from cerberus.providers.heuristic_engine import HeuristicEngine
@@ -24,7 +25,7 @@ logger = logging.getLogger("cerberus.agents.security")
 
 class SecurityAgent(BaseAgent):
     name = "security"
-    version = "1.3.0"
+    version = "1.4.0"
     purpose = "Identify security vulnerabilities, secrets leakage, injection flaws, and CVSS risks"
 
     def __init__(self, provider: Optional[BaseLLMProvider] = None):
@@ -50,7 +51,7 @@ class SecurityAgent(BaseAgent):
     ) -> AgentResult:
         start_time = time.perf_counter()
 
-        # 1. Always execute baseline deterministic heuristic & AST rules (multi-language support)
+        # 1. Always execute baseline deterministic heuristic & AST rules across full source (no truncation)
         filename = (context or {}).get("filename")
         h_findings, h_score = HeuristicEngine.analyze_multi_language_security(
             code, language=language, filename=filename
@@ -58,14 +59,28 @@ class SecurityAgent(BaseAgent):
 
         final_findings = h_findings
         final_score = h_score
+        total_chars = len(code)
+        coverage_metadata: Dict[str, Any] = {
+            "heuristic_total_chars": total_chars,
+            "heuristic_truncated": False,
+            "llm_used": False,
+            "llm_chunks_analyzed": 0,
+            "llm_truncated": False,
+            "llm_omitted_chars": 0,
+        }
 
         # 2. Check if LLM foundation model provider is configured & available
         provider = self.provider or get_llm_provider(agent_name=self.name)
         if provider and await provider.is_available():
             try:
-                bounded_code = code[:12000]
-                if len(code) > 12000:
-                    bounded_code += "\n# ... [Remaining code truncated for LLM context window]"
+                chunks, was_truncated, omitted_chars = split_code_into_chunks(code, max_chars=12000)
+                if was_truncated:
+                    logger.warning(
+                        "SecurityAgent LLM analysis capped at %d chunk(s); %d character(s) omitted from LLM pass "
+                        "(full file was scanned by deterministic heuristics).",
+                        len(chunks),
+                        omitted_chars,
+                    )
 
                 system_prompt = (
                     "[ROLE]: Enterprise Application Security Specialist and vulnerability analyst.\n"
@@ -94,23 +109,51 @@ class SecurityAgent(BaseAgent):
                     "}"
                 )
 
-                user_prompt = (
-                    f"Review this {language} code for security flaws and vulnerabilities:\n"
-                    f"```{language}\n"
-                    f"{bounded_code}\n"
-                    f"```"
+                ai_findings: List[Finding] = []
+                llm_scores: List[float] = []
+                seen_llm_sigs = set()
+                chunk_count = len(chunks)
+
+                for chunk_idx, (chunk_text, start_line) in enumerate(chunks, 1):
+                    window_note = (
+                        f" (chunk {chunk_idx}/{chunk_count}, starting at line {start_line})" if chunk_count > 1 else ""
+                    )
+                    user_prompt = (
+                        f"Review this {language} code{window_note} for security flaws and vulnerabilities:\n"
+                        f"```{language}\n"
+                        f"{chunk_text}\n"
+                        f"```"
+                    )
+
+                    raw_response = await provider.generate_response(system_prompt, user_prompt)
+                    llm_data = parse_llm_json(raw_response)
+
+                    if llm_data and isinstance(llm_data, dict):
+                        raw_findings = llm_data.get("findings", [])
+                        chunk_findings = build_findings_from_llm(raw_findings, self.name, chunk_text)
+                        for cf in chunk_findings:
+                            if cf.line is not None and start_line > 1:
+                                cf.line = cf.line + start_line - 1
+                            sig = (cf.line, cf.category.lower(), (cf.cwe_id or "").upper(), cf.title.lower().strip())
+                            if sig not in seen_llm_sigs:
+                                seen_llm_sigs.add(sig)
+                                ai_findings.append(cf)
+                        if isinstance(llm_data.get("score"), (int, float)):
+                            llm_scores.append(float(llm_data["score"]))
+
+                coverage_metadata.update(
+                    {
+                        "llm_used": True,
+                        "llm_chunks_analyzed": chunk_count,
+                        "llm_truncated": was_truncated,
+                        "llm_omitted_chars": omitted_chars,
+                    }
                 )
-
-                raw_response = await provider.generate_response(system_prompt, user_prompt)
-                llm_data = parse_llm_json(raw_response)
-
-                if llm_data and isinstance(llm_data, dict):
-                    raw_findings = llm_data.get("findings", [])
-                    ai_findings = build_findings_from_llm(raw_findings, self.name, code)
+                if ai_findings or llm_scores:
                     final_findings = merge_findings(h_findings, ai_findings)
                     final_score = compute_composite_score(
                         final_findings,
-                        llm_score=llm_data.get("score"),
+                        llm_score=min(llm_scores) if llm_scores else None,
                         heuristic_score=h_score,
                     )
             except Exception as e:
@@ -125,4 +168,5 @@ class SecurityAgent(BaseAgent):
             score=round(final_score, 1),
             execution_time_ms=elapsed_ms,
             findings=final_findings,
+            metadata=coverage_metadata,
         )

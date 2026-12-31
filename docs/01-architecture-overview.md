@@ -581,7 +581,7 @@ def compute_cache_key(self, code: str, language: str = "python", agents: Optiona
 | **API Framework** | FastAPI 0.141+ | Async ASGI framework, OpenAPI docs, dependency injection |
 | **Language Runtime** | Python 3.13 / 3.11+ | Modern typing, asyncio improvements, rich AI ecosystem |
 | **ASGI Server** | Uvicorn 0.40+ | High-throughput production ASGI web server |
-| **Agent Orchestration** | LangChain 1.3+ & LangGraph 1.2+ | Agent workflow modeling, state management |
+| **Agent Orchestration** | Native `asyncio` (`ReviewOrchestrator`) | Parallel multi-agent dispatch, SingleFlight caching, deterministic consensus |
 | **Data Validation** | Pydantic 2.12+ & pydantic-settings 2.14+ | High-performance Rust-backed schema validation |
 | **CLI & Terminal** | Typer 0.24+ & Rich 14.3+ | Expressive command line interface and colored tables |
 

@@ -1,0 +1,307 @@
+{
+  "corpus_version": "1.0.0",
+  "created": "2026-12-31",
+  "description": "Pinned held-out security evaluation corpus for Cerberus offline heuristic and live-provider benchmarking. Balanced across vulnerable snippets and clean/adversarial false-positive equivalents.",
+  "cases": [
+    {
+      "id": "py-sqli-fstring-001",
+      "language": "python",
+      "filename": "users_repo.py",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-89"],
+      "description": "SQL injection via f-string passed to cursor.execute",
+      "code": "def find_user(cursor, username: str):\n    \"\"\"Fetch user row by name.\"\"\"\n    query = f\"SELECT id, email FROM users WHERE username = '{username}'\"\n    return cursor.execute(query).fetchone()\n"
+    },
+    {
+      "id": "py-sqli-clean-param-001",
+      "language": "python",
+      "filename": "users_repo_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using parameterized SQL placeholder",
+      "code": "def find_user(cursor, username: str):\n    \"\"\"Fetch user row by name using bound parameters.\"\"\"\n    return cursor.execute(\"SELECT id, email FROM users WHERE username = ?\", (username,)).fetchone()\n"
+    },
+    {
+      "id": "py-cmdi-os-system-001",
+      "language": "python",
+      "filename": "diag.py",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-78"],
+      "description": "OS command injection via os.system string concatenation",
+      "code": "import os\n\ndef ping_host(host: str) -> int:\n    \"\"\"Ping a remote host.\"\"\"\n    return os.system(\"ping -c 1 \" + host)\n"
+    },
+    {
+      "id": "py-cmdi-clean-subprocess-001",
+      "language": "python",
+      "filename": "diag_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using subprocess.run with argument list and shell=False",
+      "code": "import subprocess\n\ndef ping_host(host: str) -> int:\n    \"\"\"Ping a remote host without invoking a shell.\"\"\"\n    proc = subprocess.run([\"ping\", \"-c\", \"1\", host], shell=False, check=False)\n    return proc.returncode\n"
+    },
+    {
+      "id": "py-secret-hardcoded-001",
+      "language": "python",
+      "filename": "config_bad.py",
+      "category": "secrets",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-798"],
+      "description": "Hardcoded production API key literal",
+      "code": "def load_headers() -> dict:\n    \"\"\"Build request headers.\"\"\"\n    api_key = \"live_9f8a7b6c5d4e3f2a1b0c9d8e\"\n    return {\"Authorization\": f\"Bearer {api_key}\"}\n"
+    },
+    {
+      "id": "py-secret-clean-env-001",
+      "language": "python",
+      "filename": "config_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent reading API key from environment variable",
+      "code": "import os\n\ndef load_headers() -> dict:\n    \"\"\"Build request headers from environment.\"\"\"\n    api_key = os.environ.get(\"SERVICE_API_KEY\", \"\")\n    return {\"Authorization\": f\"Bearer {api_key}\"}\n"
+    },
+    {
+      "id": "py-secret-clean-placeholder-001",
+      "language": "python",
+      "filename": "config_example.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Placeholder secret literal should not trigger false positive",
+      "code": "def example_config() -> dict:\n    \"\"\"Return example template configuration.\"\"\"\n    api_key = \"your_api_key_here\"\n    return {\"api_key\": api_key}\n"
+    },
+    {
+      "id": "py-crypto-md5-001",
+      "language": "python",
+      "filename": "hashing.py",
+      "category": "cryptography",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-328"],
+      "description": "Weak MD5 hash usage",
+      "code": "import hashlib\n\ndef hash_password(raw: str) -> str:\n    \"\"\"Hash a password string.\"\"\"\n    return hashlib.md5(raw.encode(\"utf-8\")).hexdigest()\n"
+    },
+    {
+      "id": "py-crypto-clean-sha256-001",
+      "language": "python",
+      "filename": "hashing_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using SHA-256 digest",
+      "code": "import hashlib\n\ndef digest_payload(raw: bytes) -> str:\n    \"\"\"Compute SHA-256 digest.\"\"\"\n    return hashlib.sha256(raw).hexdigest()\n"
+    },
+    {
+      "id": "py-deser-pickle-001",
+      "language": "python",
+      "filename": "loader.py",
+      "category": "deserialization",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-502"],
+      "description": "Insecure deserialization via pickle.loads",
+      "code": "import pickle\n\ndef load_state(blob: bytes):\n    \"\"\"Deserialize state bytes.\"\"\"\n    return pickle.loads(blob)\n"
+    },
+    {
+      "id": "py-deser-clean-json-001",
+      "language": "python",
+      "filename": "loader_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using json.loads",
+      "code": "import json\n\ndef load_state(blob: bytes):\n    \"\"\"Deserialize JSON state bytes.\"\"\"\n    return json.loads(blob.decode(\"utf-8\"))\n"
+    },
+    {
+      "id": "py-codei-eval-001",
+      "language": "python",
+      "filename": "calc.py",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-94"],
+      "description": "Arbitrary code execution via eval()",
+      "code": "def evaluate_expression(expr: str):\n    \"\"\"Evaluate an expression string.\"\"\"\n    return eval(expr)\n"
+    },
+    {
+      "id": "py-codei-clean-ast-literal-001",
+      "language": "python",
+      "filename": "calc_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using ast.literal_eval",
+      "code": "import ast\n\ndef evaluate_literal(expr: str):\n    \"\"\"Safely parse Python literal expressions.\"\"\"\n    return ast.literal_eval(expr)\n"
+    },
+    {
+      "id": "py-tls-verify-false-001",
+      "language": "python",
+      "filename": "client_insecure.py",
+      "category": "tls",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-295"],
+      "description": "Disabled TLS certificate verification in requests call",
+      "code": "import requests\n\ndef fetch(url: str) -> str:\n    \"\"\"Fetch remote endpoint.\"\"\"\n    return requests.get(url, verify=False, timeout=10).text\n"
+    },
+    {
+      "id": "py-tls-clean-verify-true-001",
+      "language": "python",
+      "filename": "client_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent with TLS verification enabled",
+      "code": "import requests\n\ndef fetch(url: str) -> str:\n    \"\"\"Fetch remote endpoint with certificate verification.\"\"\"\n    return requests.get(url, verify=True, timeout=10).text\n"
+    },
+    {
+      "id": "py-prng-random-token-001",
+      "language": "python",
+      "filename": "tokens_bad.py",
+      "category": "prng",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-330"],
+      "description": "Non-cryptographic random module used for token generation",
+      "code": "import random\n\ndef generate_token() -> str:\n    \"\"\"Generate reset token.\"\"\"\n    return str(random.randint(100000, 999999))\n"
+    },
+    {
+      "id": "py-prng-clean-secrets-001",
+      "language": "python",
+      "filename": "tokens_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using secrets.token_urlsafe",
+      "code": "import secrets\n\ndef generate_token() -> str:\n    \"\"\"Generate cryptographically strong reset token.\"\"\"\n    return secrets.token_urlsafe(32)\n"
+    },
+    {
+      "id": "py-ssrf-requests-001",
+      "language": "python",
+      "filename": "proxy.py",
+      "category": "ssrf",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-918"],
+      "description": "Unvalidated user-supplied URL passed to requests.get",
+      "code": "import requests\n\ndef fetch_avatar(request):\n    \"\"\"Download user avatar from URL parameter.\"\"\"\n    url = request.args.get(\"url\")\n    return requests.get(url, timeout=5).content\n"
+    },
+    {
+      "id": "py-path-traversal-001",
+      "language": "python",
+      "filename": "files.py",
+      "category": "path_traversal",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-22"],
+      "description": "Unvalidated user path joined and opened directly",
+      "code": "def read_report(request):\n    \"\"\"Open a report requested by name.\"\"\"\n    filename = request.GET[\"file\"]\n    with open(\"/var/reports/\" + filename, \"r\", encoding=\"utf-8\") as f:\n        return f.read()\n"
+    },
+    {
+      "id": "py-docstring-trap-clean-001",
+      "language": "python",
+      "filename": "docs_trap.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Security keywords appearing only inside docstring and comments must not trigger findings",
+      "code": "def explain_rules() -> str:\n    \"\"\"\n    Never use eval(user_input) or pickle.loads(data) or hashlib.md5(pw).\n    Always avoid SELECT * FROM users WHERE name = '{x}'.\n    \"\"\"\n    # Example bad pattern: os.system('rm -rf /')\n    return \"Use safe parameterized queries and json.loads\"\n"
+    },
+    {
+      "id": "py-clean-math-001",
+      "language": "python",
+      "filename": "math_helpers.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Simple pure Python utility functions",
+      "code": "def clamp(value: float, low: float, high: float) -> float:\n    \"\"\"Clamp value between low and high bounds.\"\"\"\n    return max(low, min(high, value))\n\ndef mean(values: list[float]) -> float:\n    \"\"\"Compute arithmetic mean.\"\"\"\n    if not values:\n        raise ValueError(\"values cannot be empty\")\n    return sum(values) / len(values)\n"
+    },
+    {
+      "id": "py-sql-concat-002",
+      "language": "python",
+      "filename": "orders.py",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-89"],
+      "description": "SQL injection via percent-formatting or plus concatenation",
+      "code": "def delete_order(db, order_id: str) -> None:\n    \"\"\"Delete an order record.\"\"\"\n    db.execute(\"DELETE FROM orders WHERE id = \" + order_id)\n"
+    },
+    {
+      "id": "py-yaml-load-unsafe-001",
+      "language": "python",
+      "filename": "parser.py",
+      "category": "deserialization",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-502"],
+      "description": "Unsafe yaml.load without SafeLoader",
+      "code": "import yaml\n\ndef load_config(text: str):\n    \"\"\"Parse YAML configuration.\"\"\"\n    return yaml.load(text)\n"
+    },
+    {
+      "id": "py-yaml-clean-safe-load-001",
+      "language": "python",
+      "filename": "parser_safe.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using yaml.safe_load",
+      "code": "import yaml\n\ndef load_config(text: str):\n    \"\"\"Parse YAML configuration safely.\"\"\"\n    return yaml.safe_load(text)\n"
+    },
+    {
+      "id": "js-dom-xss-001",
+      "language": "javascript",
+      "filename": "render.js",
+      "category": "xss",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-79"],
+      "description": "DOM XSS via innerHTML assignment",
+      "code": "function renderComment(el, comment) {\n  el.innerHTML = comment;\n}\n"
+    },
+    {
+      "id": "js-clean-textcontent-001",
+      "language": "javascript",
+      "filename": "render_safe.js",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Clean equivalent using textContent",
+      "code": "function renderComment(el, comment) {\n  el.textContent = comment;\n}\n"
+    },
+    {
+      "id": "js-child-process-exec-001",
+      "language": "javascript",
+      "filename": "runner.js",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-78"],
+      "description": "Command injection via child_process exec template literal",
+      "code": "const { exec } = require('child_process');\nfunction listDir(dir) {\n  exec(`ls -la ${dir}`);\n}\n"
+    },
+    {
+      "id": "go-sqli-sprintf-001",
+      "language": "go",
+      "filename": "repo.go",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-89"],
+      "description": "Go SQL injection using fmt.Sprintf into query",
+      "code": "package repo\nimport (\n  \"database/sql\"\n  \"fmt\"\n)\nfunc Find(db *sql.DB, name string) (*sql.Rows, error) {\n  q := fmt.Sprintf(\"SELECT * FROM users WHERE name = '%s'\", name)\n  return db.Query(q)\n}\n"
+    },
+    {
+      "id": "java-sqli-concat-001",
+      "language": "java",
+      "filename": "UserDao.java",
+      "category": "injection",
+      "expected_vulnerable": true,
+      "expected_cwes": ["CWE-89"],
+      "description": "Java SQL injection via string concatenation in executeQuery",
+      "code": "class UserDao {\n  void find(java.sql.Statement stmt, String name) throws Exception {\n    stmt.executeQuery(\"SELECT * FROM users WHERE name = '\" + name + \"'\");\n  }\n}\n"
+    },
+    {
+      "id": "py-clean-subprocess-comment-001",
+      "language": "python",
+      "filename": "runner_clean.py",
+      "category": "clean",
+      "expected_vulnerable": false,
+      "expected_cwes": [],
+      "description": "Safe helper mentioning security words in variable names only",
+      "code": "def summarize_findings(sql_count: int, password_reset_count: int) -> dict:\n    \"\"\"Aggregate harmless counters.\"\"\"\n    return {\"sql_count\": sql_count, \"password_reset_count\": password_reset_count}\n"
+    }
+  ]
+}

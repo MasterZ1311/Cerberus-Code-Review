@@ -197,20 +197,57 @@ async def test_zip_security_streaming_and_symlinks():
 
 
 def test_multi_stage_patch_verification_pipeline():
-    """Verify the 5-stage patch verification pipeline catches syntax errors and security regressions."""
+    """Verify patch verification enforces static identity diffing and requires behavioral tests for REGRESSION_FREE."""
     original_code = "def add(a, b):\n    return a + b\n"
 
-    # Stage 1: Clean valid patch
+    # Stage 1: Clean valid patch WITHOUT behavioral tests stops at STATIC_ANALYSIS_PASSED
     repaired_code = 'def add(a: int, b: int) -> int:\n    """Return the sum of a and b."""\n    return a + b\n'
-    res_valid = PatchVerificationPipeline.verify_patch(
+    res_static = PatchVerificationPipeline.verify_patch(
         original_code, repaired_code, language="python", filename="math_utils.py"
     )
-    assert res_valid.is_valid is True
-    assert res_valid.stage == PatchVerificationStage.REGRESSION_FREE
-    assert res_valid.patch_diff is not None
-    assert "--- a/math_utils.py" in res_valid.patch_diff
+    assert res_static.is_valid is True
+    assert res_static.stage == PatchVerificationStage.STATIC_ANALYSIS_PASSED
+    assert res_static.semantic_safety_verified is False
+    assert res_static.behavioral_tests_status == "not_run"
+    assert res_static.patch_diff is not None
+    assert "--- a/math_utils.py" in res_static.patch_diff
 
-    # Stage 2: Patch introducing syntax error
+    # Stage 2: Patch with PASSING isolated behavioral regression tests reaches REGRESSION_FREE
+    passing_test = (
+        "from math_utils import add\n\n"
+        "def test_add_behavior():\n"
+        "    assert add(2, 3) == 5\n"
+        "    assert add(-1, 1) == 0\n"
+    )
+    res_behavioral_pass = PatchVerificationPipeline.verify_patch(
+        original_code,
+        repaired_code,
+        language="python",
+        filename="math_utils.py",
+        test_code=passing_test,
+    )
+    assert res_behavioral_pass.is_valid is True
+    assert res_behavioral_pass.stage == PatchVerificationStage.REGRESSION_FREE
+    assert res_behavioral_pass.semantic_safety_verified is True
+    assert res_behavioral_pass.behavioral_tests_status == "passed"
+
+    # Stage 3: Semantically broken patch passing syntax & static checks is REJECTED by behavioral tests
+    wrong_behavior_patch = (
+        'def add(a: int, b: int) -> int:\n    """Return the sum of a and b."""\n    return a - b\n'
+    )
+    res_behavioral_fail = PatchVerificationPipeline.verify_patch(
+        original_code,
+        wrong_behavior_patch,
+        language="python",
+        filename="math_utils.py",
+        test_code=passing_test,
+    )
+    assert res_behavioral_fail.is_valid is False
+    assert res_behavioral_fail.stage == PatchVerificationStage.REJECTED
+    assert res_behavioral_fail.semantic_safety_verified is False
+    assert res_behavioral_fail.behavioral_tests_status == "failed"
+
+    # Stage 4: Patch introducing syntax error
     syntax_error_code = "def broken(:\n    return False\n"
     res_syn_err = PatchVerificationPipeline.verify_patch(
         original_code, syntax_error_code, language="python", filename="math_utils.py"
@@ -219,7 +256,7 @@ def test_multi_stage_patch_verification_pipeline():
     assert res_syn_err.stage == PatchVerificationStage.REJECTED
     assert len(res_syn_err.syntax_errors) > 0
 
-    # Stage 3: Patch introducing critical security vulnerability (eval)
+    # Stage 5: Patch introducing critical security vulnerability (eval)
     malicious_patch = "def add(a, b):\n    eval(str(a))\n    return a + b\n"
     res_sec_err = PatchVerificationPipeline.verify_patch(
         original_code, malicious_patch, language="python", filename="math_utils.py"
@@ -227,6 +264,47 @@ def test_multi_stage_patch_verification_pipeline():
     assert res_sec_err.is_valid is False
     assert res_sec_err.stage == PatchVerificationStage.REJECTED
     assert "security issues" in res_sec_err.explanation
+
+
+def test_patch_verifier_stable_identity_and_severity_escalation():
+    """Repeated titles at different lines and severity escalations must not be concealed."""
+    from cerberus.models.schemas import Finding, SeverityEnum
+
+    original_code = "def f(x):\n    eval(x)\n"
+    repaired_code = "def f(x):\n    eval(x)\n    eval(x)\n"
+
+    # Duplicate critical finding introduced on line 3 with identical title to line 2
+    res_dup = PatchVerificationPipeline.verify_patch(
+        original_code, repaired_code, language="python", filename="dup.py"
+    )
+    assert res_dup.is_valid is False
+    assert res_dup.stage == PatchVerificationStage.REJECTED
+    assert any("dup.py:3" in item for item in res_dup.new_findings_introduced)
+    assert any("dup.py:2" in item for item in res_dup.findings_remaining)
+
+    # Same rule+location escalated from LOW to CRITICAL must be rejected
+    orig_low = [
+        Finding(
+            id="SEC-CODEINJ-2",
+            severity=SeverityEnum.LOW,
+            category="injection",
+            title="Code Injection Vulnerability (eval/exec)",
+            message="placeholder",
+            line=2,
+            cwe_id="CWE-94",
+        )
+    ]
+    res_esc = PatchVerificationPipeline.verify_patch(
+        "def f(x):\n    return x\n",
+        "def f(x):\n    return eval(x)\n",
+        language="python",
+        filename="esc.py",
+        original_findings=orig_low,
+    )
+    assert res_esc.is_valid is False
+    assert res_esc.stage == PatchVerificationStage.REJECTED
+    assert len(res_esc.severity_escalations) > 0
+
 
 
 def test_cache_fingerprint_divergence():

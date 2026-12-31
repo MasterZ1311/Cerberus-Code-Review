@@ -235,3 +235,54 @@ def compute_composite_score(
         final = 70.0
 
     return round(max(0.0, min(100.0, final)), 1)
+
+
+def split_code_into_chunks(
+    code: str,
+    max_chars: int = 12000,
+    overlap_lines: int = 15,
+    max_chunks: int = 8,
+) -> tuple[List[tuple[str, int]], bool, int]:
+    """
+    Split source code into line-aligned overlapping windows for LLM context limits.
+
+    Returns (chunks, was_truncated, omitted_chars) where each chunk is
+    (chunk_text, start_line_1indexed).
+    """
+    if not code:
+        return [("", 1)], False, 0
+    if len(code) <= max_chars:
+        return [(code, 1)], False, 0
+
+    lines = code.splitlines(keepends=True)
+    chunks: List[tuple[str, int]] = []
+    idx = 0
+    total_lines = len(lines)
+    max_covered_end = 0
+
+    while idx < total_lines and len(chunks) < max_chunks:
+        chunk_start_idx = idx
+        chunk_parts: List[str] = []
+        chunk_len = 0
+
+        while idx < total_lines:
+            line = lines[idx]
+            if chunk_parts and chunk_len + len(line) > max_chars:
+                break
+            chunk_parts.append(line)
+            chunk_len += len(line)
+            idx += 1
+
+        chunk_text = "".join(chunk_parts)
+        chunks.append((chunk_text, chunk_start_idx + 1))
+        max_covered_end = idx
+
+        if idx >= total_lines:
+            break
+
+        next_idx = max(chunk_start_idx + 1, idx - overlap_lines)
+        idx = next_idx
+
+    was_truncated = max_covered_end < total_lines
+    omitted_chars = sum(len(line) for line in lines[max_covered_end:]) if was_truncated else 0
+    return chunks, was_truncated, omitted_chars

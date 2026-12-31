@@ -1,0 +1,622 @@
+{
+  "timestamp_utc": "2026-12-31T07:35:25.537090+00:00",
+  "python_version": "3.12.16",
+  "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+  "corpus_path": "evaluation/security_corpus.json",
+  "corpus_version": "1.0.0",
+  "corpus_sha256": "3e99f4414180971f734638bf91011e651f6183d7dddeaa267d808e8275db6a9b",
+  "offline_heuristic": {
+    "status": "measured",
+    "metrics": {
+      "total_cases": 30,
+      "vulnerable_cases": 16,
+      "clean_cases": 14,
+      "tp": 10,
+      "fp": 1,
+      "tn": 13,
+      "fn": 6,
+      "precision_pct": 90.91,
+      "recall_pct": 62.5,
+      "f1_pct": 74.07,
+      "false_positive_rate_pct": 7.14,
+      "accuracy_pct": 76.67,
+      "cwe_exact_match_cases": 10,
+      "cwe_exact_recall_pct": 62.5
+    },
+    "omissions": [],
+    "cases": [
+      {
+        "id": "py-sqli-fstring-001",
+        "language": "python",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-89"
+        ],
+        "detected_cwes": [
+          "CWE-89"
+        ],
+        "score": 70.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "SQL Injection Vulnerability"
+        ],
+        "chars": 189,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-sqli-clean-param-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 195,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-cmdi-os-system-001",
+        "language": "python",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-78"
+        ],
+        "detected_cwes": [
+          "CWE-78"
+        ],
+        "score": 80.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Command Injection Vulnerability"
+        ],
+        "chars": 116,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-cmdi-clean-subprocess-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 213,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-secret-hardcoded-001",
+        "language": "python",
+        "category": "secrets",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-798"
+        ],
+        "detected_cwes": [
+          "CWE-798"
+        ],
+        "score": 70.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Hardcoded Credentials Detected"
+        ],
+        "chars": 157,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-secret-clean-env-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 191,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-secret-clean-placeholder-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 145,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-crypto-md5-001",
+        "language": "python",
+        "category": "cryptography",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-328"
+        ],
+        "detected_cwes": [
+          "CWE-328"
+        ],
+        "score": 90.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Weak Hash Algorithm (Collision Vulnerable)"
+        ],
+        "chars": 142,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-crypto-clean-sha256-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 132,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-deser-pickle-001",
+        "language": "python",
+        "category": "deserialization",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-502"
+        ],
+        "detected_cwes": [
+          "CWE-502"
+        ],
+        "score": 80.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Insecure Object Deserialization"
+        ],
+        "chars": 109,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-deser-clean-json-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 126,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-codei-eval-001",
+        "language": "python",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-94"
+        ],
+        "detected_cwes": [
+          "CWE-94"
+        ],
+        "score": 70.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Code Injection Vulnerability (eval/exec)"
+        ],
+        "chars": 99,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-codei-clean-ast-literal-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 130,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-tls-verify-false-001",
+        "language": "python",
+        "category": "tls",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-295"
+        ],
+        "detected_cwes": [
+          "CWE-295",
+          "CWE-918"
+        ],
+        "score": 60.0,
+        "finding_count": 2,
+        "finding_titles": [
+          "Disabled TLS/SSL Certificate Verification",
+          "Server-Side Request Forgery (SSRF)"
+        ],
+        "chars": 138,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-tls-clean-verify-true-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": true,
+        "classification": "FP",
+        "expected_cwes": [],
+        "detected_cwes": [
+          "CWE-918"
+        ],
+        "score": 80.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Server-Side Request Forgery (SSRF)"
+        ],
+        "chars": 167,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-prng-random-token-001",
+        "language": "python",
+        "category": "prng",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": false,
+        "classification": "FN",
+        "expected_cwes": [
+          "CWE-330"
+        ],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 123,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-prng-clean-secrets-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 139,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-ssrf-requests-001",
+        "language": "python",
+        "category": "ssrf",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-918"
+        ],
+        "detected_cwes": [
+          "CWE-918"
+        ],
+        "score": 80.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Server-Side Request Forgery (SSRF)"
+        ],
+        "chars": 177,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-path-traversal-001",
+        "language": "python",
+        "category": "path_traversal",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": false,
+        "classification": "FN",
+        "expected_cwes": [
+          "CWE-22"
+        ],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 199,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-docstring-trap-clean-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 282,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-clean-math-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 331,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-sql-concat-002",
+        "language": "python",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": false,
+        "classification": "FN",
+        "expected_cwes": [
+          "CWE-89"
+        ],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 139,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-yaml-load-unsafe-001",
+        "language": "python",
+        "category": "deserialization",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-502"
+        ],
+        "detected_cwes": [
+          "CWE-502"
+        ],
+        "score": 80.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "Insecure Object Deserialization"
+        ],
+        "chars": 104,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-yaml-clean-safe-load-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 116,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "js-dom-xss-001",
+        "language": "javascript",
+        "category": "xss",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": false,
+        "classification": "FN",
+        "expected_cwes": [
+          "CWE-79"
+        ],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 66,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "js-clean-textcontent-001",
+        "language": "javascript",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 68,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "js-child-process-exec-001",
+        "language": "javascript",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": false,
+        "classification": "FN",
+        "expected_cwes": [
+          "CWE-78"
+        ],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 94,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "go-sqli-sprintf-001",
+        "language": "go",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": true,
+        "classification": "TP",
+        "expected_cwes": [
+          "CWE-89"
+        ],
+        "detected_cwes": [
+          "CWE-89"
+        ],
+        "score": 80.0,
+        "finding_count": 1,
+        "finding_titles": [
+          "SQL Injection in Go"
+        ],
+        "chars": 194,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "java-sqli-concat-001",
+        "language": "java",
+        "category": "injection",
+        "expected_vulnerable": true,
+        "predicted_vulnerable": false,
+        "classification": "FN",
+        "expected_cwes": [
+          "CWE-89"
+        ],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 165,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      },
+      {
+        "id": "py-clean-subprocess-comment-001",
+        "language": "python",
+        "category": "clean",
+        "expected_vulnerable": false,
+        "predicted_vulnerable": false,
+        "classification": "TN",
+        "expected_cwes": [],
+        "detected_cwes": [],
+        "score": 100.0,
+        "finding_count": 0,
+        "finding_titles": [],
+        "chars": 196,
+        "llm_used": false,
+        "llm_chunks_analyzed": 0,
+        "llm_truncated": false
+      }
+    ]
+  },
+  "live_llm_provider": {
+    "status": "not_measured",
+    "reason": "Offline evaluation mode run with LLM provider disabled."
+  }
+}

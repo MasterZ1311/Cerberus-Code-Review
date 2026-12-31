@@ -58,8 +58,8 @@ Cerberus processes untrusted user-submitted source code, compressed project arch
   1. `GENERATED`: Verifies presence of non-empty code.
   2. `SYNTAX_VALID`: AST parsing across polyglot grammar specifications.
   3. `APPLIED_CLEANLY`: In-memory unified diff calculation and patch application test.
-  4. `STATIC_ANALYSIS_PASSED`: Heuristic engine evaluates repaired code to confirm original vulnerabilities are resolved and no new critical/high security issues are introduced.
-  5. `REGRESSION_FREE`: Confirms overall security score is maintained or improved.
+  4. `STATIC_ANALYSIS_PASSED`: Heuristic engine evaluates repaired code using stable `(rule_key, cwe_id, location, severity)` multiset identities to reject introduced critical/high issues and severity escalations. Stops here (`semantic_safety_verified=False`) when no behavioral tests are supplied.
+  5. `REGRESSION_FREE`: Reached only after executing isolated behavioral regression tests in a disposable temporary workspace (`shell=False`, minimal env) with exit code 0.
 
 ### 2.5 Polyglot Static Analysis Heuristics
 The heuristic engine detects common vulnerabilities across languages without requiring cloud LLM dependencies:
