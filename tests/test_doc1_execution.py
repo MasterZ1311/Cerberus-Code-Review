@@ -9,6 +9,10 @@ from scripts.verify_python_blocks import ROOT, extract_python_blocks
 
 @pytest.mark.asyncio
 async def test_doc1_code_execution():
+    pytest.importorskip(
+        "langgraph",
+        reason="langgraph was removed from project dependencies; archived PHASE_1 doc example requires it",
+    )
     doc1 = extract_python_blocks(ROOT / "docs" / "archive" / "PHASE_1_DETAILED_IMPLEMENTATION.md")[0]
     namespace = {}
     exec(doc1["content"], namespace)

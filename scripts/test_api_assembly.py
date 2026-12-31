@@ -2,6 +2,8 @@
 Test assembling the Python code blocks in API_SPECIFICATIONS.md and DATABASE_DESIGN.md
 and validating FastAPI app instantiation, routes, and OpenAPI schema generation.
 """
+
+import json
 import re
 import sys
 import types
@@ -50,35 +52,60 @@ def assemble_full_api():
             if m:
                 file_map[m.group(1).strip()] = b["content"]
 
-    load_v("src.config", file_map["src/config.py"])
-    load_v("src.core.logging", file_map["src/core/logging.py"])
-    load_v("src.core.caching", file_map["src/core/caching.py"])
-    load_v("src.db.session", file_map["src/db/session.py"])
-    load_v("src.dependencies.auth", file_map["src/dependencies/auth.py"])
-    load_v("src.middleware.rate_limit", file_map["src/middleware/rate_limit.py"])
-    load_v("src.middleware.error_handler", file_map["src/middleware/error_handler.py"])
-    load_v("src.schemas.reviews", file_map["src/schemas/reviews.py"])
-    load_v("src.schemas.analytics", file_map["src/schemas/analytics.py"])
-    load_v("src.schemas.rules", file_map["src/schemas/rules.py"])
-    load_v("src.schemas.teams", file_map["src/schemas/teams.py"])
-    load_v("src.schemas.system", file_map["src/schemas/system.py"])
+    # Archived DATABASE_DESIGN.md snippet imports orjson, which was removed due to CVEs (PYSEC-2026-4403..4406).
+    # Provide a temporary stdlib-json shim only when orjson is absent so FastAPI route assembly still runs in CI.
+    injected_orjson = False
+    prev_orjson_present = "orjson" in sys.modules
+    prev_orjson = sys.modules.get("orjson")
+    try:
+        __import__("orjson")
+    except ImportError:
+        orjson_shim = types.ModuleType("orjson")
+        orjson_shim.OPT_SORT_KEYS = 1  # type: ignore[attr-defined]
+        orjson_shim.loads = json.loads  # type: ignore[attr-defined]
+        orjson_shim.dumps = lambda obj, option=0: json.dumps(  # type: ignore[attr-defined]
+            obj, sort_keys=bool(option & 1), default=str
+        ).encode("utf-8")
+        sys.modules["orjson"] = orjson_shim
+        injected_orjson = True
 
-    for r in ["health", "reviews", "analytics", "rules", "teams", "websocket", "agents", "config", "webhooks"]:
-        fname = f"src/routers/{r}.py"
-        modname = f"src.routers.{r}"
-        load_v(modname, file_map[fname])
-        setattr(routers_pkg, r, sys.modules[modname])
+    try:
+        load_v("src.config", file_map["src/config.py"])
+        load_v("src.core.logging", file_map["src/core/logging.py"])
+        load_v("src.core.caching", file_map["src/core/caching.py"])
+        load_v("src.db.session", file_map["src/db/session.py"])
+        load_v("src.dependencies.auth", file_map["src/dependencies/auth.py"])
+        load_v("src.middleware.rate_limit", file_map["src/middleware/rate_limit.py"])
+        load_v("src.middleware.error_handler", file_map["src/middleware/error_handler.py"])
+        load_v("src.schemas.reviews", file_map["src/schemas/reviews.py"])
+        load_v("src.schemas.analytics", file_map["src/schemas/analytics.py"])
+        load_v("src.schemas.rules", file_map["src/schemas/rules.py"])
+        load_v("src.schemas.teams", file_map["src/schemas/teams.py"])
+        load_v("src.schemas.system", file_map["src/schemas/system.py"])
 
-    main_mod = load_v("src.main", file_map["src/main.py"])
-    app = main_mod.app
-    print(f"App title: {app.title}, version: {app.version}")
+        for r in ["health", "reviews", "analytics", "rules", "teams", "websocket", "agents", "config", "webhooks"]:
+            fname = f"src/routers/{r}.py"
+            modname = f"src.routers.{r}"
+            load_v(modname, file_map[fname])
+            setattr(routers_pkg, r, sys.modules[modname])
 
-    schema = app.openapi()
-    print(f"Generated OpenAPI endpoints count: {len(schema['paths'])}")
-    for path, methods in schema["paths"].items():
-        print(f"  {list(methods.keys())} {path}")
+        main_mod = load_v("src.main", file_map["src/main.py"])
+        app = main_mod.app
+        print(f"App title: {app.title}, version: {app.version}")
 
-    return app, schema
+        schema = app.openapi()
+        print(f"Generated OpenAPI endpoints count: {len(schema['paths'])}")
+        for path, methods in schema["paths"].items():
+            print(f"  {list(methods.keys())} {path}")
+
+        return app, schema
+    finally:
+        if injected_orjson:
+            if prev_orjson_present:
+                sys.modules["orjson"] = prev_orjson  # type: ignore[assignment]
+            else:
+                sys.modules.pop("orjson", None)
+
 
 if __name__ == "__main__":
     assemble_full_api()

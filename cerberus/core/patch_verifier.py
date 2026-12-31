@@ -163,10 +163,15 @@ class PatchVerificationPipeline:
                 "PATH": os.environ.get("PATH", ""),
                 "HOME": str(workspace),
                 "TMPDIR": str(workspace),
+                "TEMP": str(workspace),
+                "TMP": str(workspace),
                 "PYTHONDONTWRITEBYTECODE": "1",
                 "PYTHONNOUSERSITE": "1",
                 "PYTHONPATH": str(workspace),
             }
+            for var in ("SYSTEMROOT", "WINDIR", "SystemDrive", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+                if var in os.environ:
+                    minimal_env[var] = os.environ[var]
 
             try:
                 # Explicit shell=False inside disposable tempdir with sanitized env.
